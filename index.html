@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GroupPost Pro Admin — Quản trị Mã Kích Hoạt</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="admin-wrap">
+    <header class="admin-header">
+      <div>
+        <h1>🛡️ GroupPost Pro — Trang Quản Trị Chủ Sản Phẩm</h1>
+        <p>Tạo mã bản quyền bán mua đứt, quản lý số máy tính kích hoạt, khoá mã chia sẻ và cập nhật cấu hình từ xa.</p>
+      </div>
+      <div class="mode-tabs">
+        <button type="button" class="tab-btn active" data-mode="supabase">☁️ Quản lý Cloud (Supabase)</button>
+        <button type="button" class="tab-btn" data-mode="offline">🔐 Tạo mã Chữ ký số (Không cần Server)</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- MODE 1: SUPABASE CLOUD ADMIN -->
+    <section id="panel-supabase" class="mode-panel active">
+      <!-- Auth Card -->
+      <div class="card mb-18" id="sbLoginCard">
+        <h2>Đăng nhập Quản trị viên Supabase</h2>
+        <p class="muted">Thông tin kết nối chỉ lưu trên trình duyệt của bạn. Tạo tài khoản Admin trong mục <strong>Authentication &rarr; Users</strong> trên Supabase.</p>
+        <div class="grid-4">
+          <div class="form-group">
+            <label>Supabase Project URL</label>
+            <input type="url" id="sbUrl" class="input mono" placeholder="https://xxxx.supabase.co" />
+          </div>
+          <div class="form-group">
+            <label>Supabase Anon Key</label>
+            <input type="text" id="sbAnonKey" class="input mono" placeholder="eyJhbGciOi..." />
+          </div>
+          <div class="form-group">
+            <label>Email Admin</label>
+            <input type="email" id="sbEmail" class="input" placeholder="admin@yourdomain.com" />
+          </div>
+          <div class="form-group">
+            <label>Mật khẩu Admin</label>
+            <input type="password" id="sbPassword" class="input" placeholder="••••••••" />
+          </div>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn btn-primary" id="btnSbLogin">Đăng nhập Quản trị</button>
+          <span id="sbAuthStatus" class="muted">Chưa đăng nhập</span>
+          <button type="button" class="btn btn-outline btn-sm hidden" id="btnSbLogout">Đăng xuất</button>
+        </div>
+      </div>
+
+      <!-- Cloud Workspace (shown after login) -->
+      <div id="sbWorkspace" class="hidden">
+        <div class="grid-2 mb-18">
+          <div class="card">
+            <h2>+ Tạo mã kích hoạt mới cho khách</h2>
+            <div class="grid-2-inner">
+              <div class="form-group">
+                <label>Tên khách hàng</label>
+                <input type="text" id="newCustName" class="input" placeholder="Nguyễn Văn A" />
+              </div>
+              <div class="form-group">
+                <label>SĐT / Zalo khách</label>
+                <input type="text" id="newCustContact" class="input" placeholder="098xxxxxxx" />
+              </div>
+            </div>
+            <div class="grid-2-inner">
+              <div class="form-group">
+                <label>Số máy tính tối đa</label>
+                <input type="number" id="newMaxDevices" class="input" min="1" max="20" value="2" />
+              </div>
+              <div class="form-group">
+                <label>Số lượng mã muốn tạo</label>
+                <input type="number" id="newBatchCount" class="input" min="1" max="50" value="1" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Ghi chú đơn hàng</label>
+              <input type="text" id="newCustNote" class="input" placeholder="Mua gói trọn đời 299k..." />
+            </div>
+            <button type="button" class="btn btn-primary" id="btnCreateCloudKeys">✨ Tạo mã &amp; Sao chép</button>
+            <div id="createdKeysOutput" class="code-output hidden"></div>
+          </div>
+
+          <div class="card">
+            <h2>⚙️ Phiên bản &amp; Cấu hình nhận diện từ xa</h2>
+            <p class="muted">Khi Facebook đổi tên nút bấm, bạn chỉ cần cập nhật JSON tại đây — mọi tiện ích của khách sẽ tự tải cấu hình mới mà không cần cài lại.</p>
+            <div class="form-group">
+              <label>Phiên bản mới nhất (hiện thông báo cập nhật cho khách)</label>
+              <input type="text" id="cfgLatestVersion" class="input mono" value="1.0.0" />
+            </div>
+            <div class="form-group">
+              <label>JSON ghi đè bộ nhận diện (để <code>{}</code> nếu dùng mặc định)</label>
+              <textarea id="cfgRemoteJson" class="input mono" rows="4">{}</textarea>
+            </div>
+            <button type="button" class="btn btn-outline" id="btnSaveRemoteConfig">💾 Lưu cấu hình lên máy chủ</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <h2>Danh sách mã đã cấp (<span id="totalLicensesCount">0</span>)</h2>
+            <div class="row-actions">
+              <input type="text" id="searchLicInput" class="input" placeholder="🔍 Tìm mã, tên khách, SĐT..." />
+              <button type="button" class="btn btn-outline btn-sm" id="btnReloadLicenses">🔄 Làm mới</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Mã kích hoạt</th>
+                  <th>Khách hàng</th>
+                  <th>Thiết bị đã kích hoạt</th>
+                  <th>Trạng thái</th>
+                  <th>Ngày tạo</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="licensesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE 2: OFFLINE SIGNED KEY GENERATOR -->
+    <section id="panel-offline" class="mode-panel">
+      <div class="card">
+        <h2>🔐 Tạo mã Chữ ký số ECDSA P-256 (GP1-...)</h2>
+        <p class="muted">
+          Mã <code>GP1-...</code> chứa chữ ký mật mã bất đối xứng. Tiện ích kiểm tra được ngay lập tức mà <strong>không cần máy chủ</strong>, không ai tự làm giả được nếu không có Khoá bí mật (Private Key JWK) bên dưới.
+          <br /><em>Lưu ý bảo mật: Tuyệt đối giữ kín Khoá bí mật (Private JWK) của riêng bạn, không đăng Khoá bí mật lên kho GitHub công khai.</em>
+        </p>
+
+        <div class="form-group">
+          <label>Khoá bí mật chủ sở hữu (Private JWK JSON — lấy từ file <code>.keys.json</code> trên máy bạn)</label>
+          <textarea id="offlinePrivJwk" class="input mono" rows="4" placeholder='{"kty":"EC","crv":"P-256","x":"...","y":"...","d":"..."}'></textarea>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Tên khách hàng / SĐT</label>
+            <input type="text" id="offCustomer" class="input" placeholder="Khách VIP - 098xxxxxxx" />
+          </div>
+          <div class="form-group">
+            <label>Mã định danh đơn (tuỳ chọn)</label>
+            <input type="text" id="offOrderId" class="input mono" placeholder="Tự tạo ngẫu nhiên nếu để trống" />
+          </div>
+          <div class="form-group">
+            <label>Thời hạn (để trống = Mua đứt vĩnh viễn)</label>
+            <input type="date" id="offExpiryDate" class="input" />
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btnGenerateSignedKey">🔑 Ký &amp; Tạo mã GP1-...</button>
+
+        <div id="offlineKeyResultWrap" class="hidden" style="margin-top: 16px;">
+          <label><strong>Mã kích hoạt gửi cho khách:</strong></label>
+          <textarea id="offlineKeyOutput" class="input mono" rows="3" readonly></textarea>
+          <div class="row-actions" style="margin-top: 8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnCopyOfflineKey">📋 Sao chép mã</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>
