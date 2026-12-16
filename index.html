@@ -2,8 +2,12 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GroupPost Pro Admin — Quản trị Mã Kích Hoạt</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="GP Admin" />
+  <meta name="theme-color" content="#1877f2" />
+  <title>GP Admin — Quản trị Mã Kích Hoạt</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -86,17 +90,25 @@
           </div>
 
           <div class="card">
-            <h2>⚙️ Phiên bản &amp; Cấu hình nhận diện từ xa</h2>
-            <p class="muted">Khi Facebook đổi tên nút bấm, bạn chỉ cần cập nhật JSON tại đây — mọi tiện ích của khách sẽ tự tải cấu hình mới mà không cần cài lại.</p>
+            <h2>🚀 Phát hành Bản cập nhật &amp; Cấu hình từ xa</h2>
+            <p class="muted">Đẩy thông báo bản cập nhật mới kèm link tải tự động 1 chạm và cấu hình nhận diện nút Facebook tới toàn bộ máy khách.</p>
             <div class="form-group">
-              <label>Phiên bản mới nhất (hiện thông báo cập nhật cho khách)</label>
-              <input type="text" id="cfgLatestVersion" class="input mono" value="1.0.0" />
+              <label>Phiên bản mới nhất (hiện thanh cập nhật trên máy khách)</label>
+              <input type="text" id="cfgLatestVersion" class="input mono" value="1.2.0" placeholder="1.2.0" />
             </div>
             <div class="form-group">
-              <label>JSON ghi đè bộ nhận diện (để <code>{}</code> nếu dùng mặc định)</label>
-              <textarea id="cfgRemoteJson" class="input mono" rows="4">{}</textarea>
+              <label>Link tải gói cập nhật <code>.zip</code> tự động (GitHub Pages hoặc Google Drive)</label>
+              <input type="url" id="cfgUpdateUrl" class="input mono" value="https://duchuy0789-wq.github.io/gp-admin/GroupPost-Pro-latest.zip" placeholder="https://duchuy0789-wq.github.io/gp-admin/GroupPost-Pro-latest.zip" />
             </div>
-            <button type="button" class="btn btn-outline" id="btnSaveRemoteConfig">💾 Lưu cấu hình lên máy chủ</button>
+            <div class="form-group">
+              <label>Ghi chú tính năng mới (hiện cho khách đọc)</label>
+              <input type="text" id="cfgUpdateNotes" class="input" placeholder="Ví dụ: Đăng cùng lúc nhiều bài + chia tệp nhóm khu vực" />
+            </div>
+            <div class="form-group">
+              <label>JSON ghi đè bộ nhận diện nút Facebook (để <code>{}</code> nếu dùng mặc định)</label>
+              <textarea id="cfgRemoteJson" class="input mono" rows="3">{}</textarea>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnSaveRemoteConfig">💾 Phát hành &amp; Lưu cấu hình lên máy chủ</button>
           </div>
         </div>
 

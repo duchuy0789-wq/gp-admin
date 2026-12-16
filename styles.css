@@ -284,3 +284,51 @@ body {
 .hidden {
   display: none !important;
 }
+
+@media (max-width: 768px) {
+  .admin-wrap {
+    padding: 14px 12px 48px;
+  }
+  .admin-header h1 {
+    font-size: 18px;
+  }
+  .mode-tabs {
+    width: 100%;
+  }
+  .tab-btn {
+    flex: 1;
+    font-size: 12.5px;
+    padding: 9px 8px;
+    text-align: center;
+  }
+  .grid-2,
+  .grid-2-inner,
+  .grid-3,
+  .grid-4 {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    padding: 15px;
+  }
+  /* 16px prevents iOS Safari from auto-zooming on input focus */
+  .input {
+    font-size: 16px;
+    padding: 10px 12px;
+  }
+  .btn {
+    width: 100%;
+    padding: 11px 16px;
+    font-size: 14.5px;
+  }
+  .btn-sm {
+    width: auto;
+    padding: 7px 11px;
+    font-size: 12.5px;
+  }
+  .toast {
+    left: 12px;
+    right: 12px;
+    bottom: 14px;
+    text-align: center;
+  }
+}

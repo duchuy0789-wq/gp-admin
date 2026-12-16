@@ -2,10 +2,70 @@ const $ = (id) => document.getElementById(id);
 
 const DEFAULT_SB_URL = 'https://kdkekzisvgmwscyjhnqn.supabase.co';
 const DEFAULT_SB_ANON = 'sb_publishable_CMuvLCu0zENpkb8yHbklRA_R0OJ4nZT';
+const DEFAULT_UPDATE_ZIP_URL = 'https://duchuy0789-wq.github.io/gp-admin/GroupPost-Pro-latest.zip';
+
+function normalizeAdminUpdateUrl(rawUrl, fallback = DEFAULT_UPDATE_ZIP_URL) {
+  let candidate = String(rawUrl || '').trim();
+  if (!candidate || /[\r\n\0]/.test(candidate)) return fallback;
+  const gdriveMatch = candidate.match(/^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)(?:\/|\?|$)/i);
+  if (gdriveMatch) {
+    candidate = `https://drive.google.com/uc?export=download&id=${gdriveMatch[1]}`;
+  }
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      throw new Error('Link tải gói cập nhật phải bắt đầu bằng https:// hoặc http://');
+    }
+    return parsed.href;
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('https://')) throw err;
+    throw new Error('Link tải gói cập nhật không đúng định dạng URL.');
+  }
+}
+
+function splitRemoteConfigForAdmin(rawConfig) {
+  const isPlainObj = rawConfig && typeof rawConfig === 'object' && !Array.isArray(rawConfig);
+  const cfg = isPlainObj ? { ...rawConfig } : {};
+  let updateDownloadUrl = DEFAULT_UPDATE_ZIP_URL;
+  if (cfg.updateDownloadUrl) {
+    try {
+      updateDownloadUrl = normalizeAdminUpdateUrl(cfg.updateDownloadUrl, DEFAULT_UPDATE_ZIP_URL);
+    } catch {
+      updateDownloadUrl = DEFAULT_UPDATE_ZIP_URL;
+    }
+  }
+  const updateNotes = String(cfg.updateNotes || '').trim();
+  delete cfg.updateDownloadUrl;
+  delete cfg.updateNotes;
+  return { updateDownloadUrl, updateNotes, selectorOverrides: cfg };
+}
+
+function mergeRemoteConfigFromAdmin(selectorOverrides, updateDownloadUrl, updateNotes) {
+  if (!selectorOverrides || typeof selectorOverrides !== 'object' || Array.isArray(selectorOverrides)) {
+    throw new Error('Ô JSON ghi đè bộ nhận diện phải là một đối tượng JSON hợp lệ (ví dụ: {}).');
+  }
+  const base = { ...selectorOverrides };
+  const cleanUrl = normalizeAdminUpdateUrl(updateDownloadUrl, DEFAULT_UPDATE_ZIP_URL);
+  const cleanNotes = String(updateNotes || '').trim();
+  base.updateDownloadUrl = cleanUrl;
+  if (cleanNotes) {
+    base.updateNotes = cleanNotes;
+  } else {
+    delete base.updateNotes;
+  }
+  return base;
+}
+
+globalThis.GPAdminHelpers = {
+  normalizeAdminUpdateUrl,
+  splitRemoteConfigForAdmin,
+  mergeRemoteConfigFromAdmin,
+};
 
 function safeGetStorage(key) {
+  if (typeof window === 'undefined') return '';
   try {
-    return localStorage.getItem(key) || '';
+    return window.localStorage.getItem(key) || '';
   } catch {
     return '';
   }
@@ -34,7 +94,8 @@ function escapeHtml(str) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function bytesToBase64Url(bytes) {
@@ -146,8 +207,11 @@ async function loadCloudData() {
     sbSession.activations = activations || [];
 
     if (settingsRows && settingsRows[0]) {
-      $('cfgLatestVersion').value = settingsRows[0].latest_version || '1.0.0';
-      $('cfgRemoteJson').value = JSON.stringify(settingsRows[0].remote_config || {}, null, 2);
+      $('cfgLatestVersion').value = settingsRows[0].latest_version || '1.2.0';
+      const split = splitRemoteConfigForAdmin(settingsRows[0].remote_config);
+      $('cfgUpdateUrl').value = split.updateDownloadUrl;
+      $('cfgUpdateNotes').value = split.updateNotes;
+      $('cfgRemoteJson').value = JSON.stringify(split.selectorOverrides, null, 2);
     }
 
     renderLicensesTable();
@@ -339,17 +403,22 @@ function bindEvents() {
 
   $('btnSaveRemoteConfig').addEventListener('click', async () => {
     try {
-      const parsed = JSON.parse($('cfgRemoteJson').value || '{}');
-      const latest_version = $('cfgLatestVersion').value.trim() || '1.0.0';
+      const parsedSelectors = JSON.parse($('cfgRemoteJson').value || '{}');
+      const latest_version = $('cfgLatestVersion').value.trim() || '1.2.0';
+      const mergedConfig = mergeRemoteConfigFromAdmin(
+        parsedSelectors,
+        $('cfgUpdateUrl').value,
+        $('cfgUpdateNotes').value
+      );
       await sbFetch('/rest/v1/app_settings?id=eq.1', {
         method: 'PATCH',
         body: JSON.stringify({
           latest_version,
-          remote_config: parsed,
+          remote_config: mergedConfig,
           updated_at: new Date().toISOString(),
         }),
       });
-      showToast('Đã cập nhật phiên bản & cấu hình từ xa lên Supabase!');
+      showToast(`🚀 Đã phát hành phiên bản v${latest_version} & lưu cấu hình lên Supabase!`);
     } catch (err) {
       showToast(`Lỗi JSON hoặc máy chủ: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -403,4 +472,6 @@ function bindEvents() {
   });
 }
 
-bindEvents();
+if (typeof document !== 'undefined' && $('sbUrl')) {
+  bindEvents();
+}
