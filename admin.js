@@ -76,6 +76,8 @@ let sbSession = {
   anonKey: safeGetStorage('gp_sb_anon') || DEFAULT_SB_ANON,
   email: safeGetStorage('gp_sb_email') || '',
   accessToken: '',
+  refreshToken: '',
+  expiresAt: 0,
   licenses: [],
   activations: [],
 };
@@ -114,7 +116,44 @@ function randomShortKey() {
   return `GP-${seg()}-${seg()}-${seg()}`;
 }
 
-async function sbFetch(path, options = {}) {
+function applyAuthTokens(data) {
+  sbSession.accessToken = data.access_token || '';
+  if (data.refresh_token) sbSession.refreshToken = data.refresh_token;
+  const ttlSec = Number(data.expires_in) || 3600;
+  sbSession.expiresAt = Date.now() + ttlSec * 1000;
+}
+
+let refreshInFlight = null;
+async function refreshAdminSession() {
+  if (!sbSession.refreshToken) {
+    throw new Error('Phiên đăng nhập Admin đã hết hạn. Vui lòng bấm Đăng nhập Quản trị lại.');
+  }
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      const res = await fetch(`${sbSession.url}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: sbSession.anonKey },
+        body: JSON.stringify({ refresh_token: sbSession.refreshToken }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.access_token) {
+        sbSession.accessToken = '';
+        sbSession.refreshToken = '';
+        throw new Error('Phiên đăng nhập Admin đã hết hạn. Vui lòng bấm Đăng nhập Quản trị lại.');
+      }
+      applyAuthTokens(data);
+    })().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+async function sbFetch(path, options = {}, _retried = false) {
+  // Proactively renew token 2 minutes before expiry
+  if (sbSession.accessToken && sbSession.refreshToken && sbSession.expiresAt && Date.now() > sbSession.expiresAt - 120000) {
+    await refreshAdminSession();
+  }
   const headers = {
     'Content-Type': 'application/json',
     apikey: sbSession.anonKey,
@@ -127,11 +166,19 @@ async function sbFetch(path, options = {}) {
   const res = await fetch(`${sbSession.url}${path}`, { ...options, headers });
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
+    const isJwtExpired = res.status === 401 && /PGRST303|JWT expired|jwt expired/i.test(errText);
+    if (isJwtExpired && !_retried && sbSession.accessToken) {
+      await refreshAdminSession();
+      return sbFetch(path, options, true);
+    }
     throw new Error(`Supabase (${res.status}): ${errText.slice(0, 160)}`);
   }
   if (res.status === 204) return null;
   return res.json();
 }
+
+globalThis.GPAdminHelpers.sbFetch = sbFetch;
+globalThis.GPAdminHelpers.setSessionForTest = (patch) => Object.assign(sbSession, patch);
 
 async function loginSupabase() {
   const url = $('sbUrl').value.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
@@ -167,7 +214,7 @@ async function loginSupabase() {
     sbSession.url = url;
     sbSession.anonKey = anonKey;
     sbSession.email = email;
-    sbSession.accessToken = data.access_token;
+    applyAuthTokens(data);
 
     try {
       localStorage.setItem('gp_sb_url', url);
@@ -207,7 +254,7 @@ async function loadCloudData() {
     sbSession.activations = activations || [];
 
     if (settingsRows && settingsRows[0]) {
-      $('cfgLatestVersion').value = settingsRows[0].latest_version || '1.2.0';
+      $('cfgLatestVersion').value = settingsRows[0].latest_version || '1.2.1';
       const split = splitRemoteConfigForAdmin(settingsRows[0].remote_config);
       $('cfgUpdateUrl').value = split.updateDownloadUrl;
       $('cfgUpdateNotes').value = split.updateNotes;
@@ -404,7 +451,7 @@ function bindEvents() {
   $('btnSaveRemoteConfig').addEventListener('click', async () => {
     try {
       const parsedSelectors = JSON.parse($('cfgRemoteJson').value || '{}');
-      const latest_version = $('cfgLatestVersion').value.trim() || '1.2.0';
+      const latest_version = $('cfgLatestVersion').value.trim() || '1.2.1';
       const mergedConfig = mergeRemoteConfigFromAdmin(
         parsedSelectors,
         $('cfgUpdateUrl').value,
