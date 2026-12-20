@@ -1,6 +1,5 @@
 {
-  "version": "1.2.2",
+  "version": "1.2.3",
   "downloadUrl": "https://duchuy0789-wq.github.io/gp-admin/GroupPost-Pro-latest.zip",
-  "notes": "Đăng hàng đợi nhiều bài vào nhiều tệp nhóm khu vực + Trình cập nhật tự động 1 chạm",
-  "updatedAt": "2026-12-16T15:28:04.335Z"
+  "notes": "Tích hợp AI xoay câu chữ chống spam, hỗ trợ đăng liên tục nghỉ ngẫu nhiên và sửa lỗi tải bản cập nhật trên Windows 10/11."
 }
