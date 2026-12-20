@@ -1,5 +1,5 @@
 {
-  "version": "1.2.3",
+  "version": "1.2.4",
   "downloadUrl": "https://duchuy0789-wq.github.io/gp-admin/GroupPost-Pro-latest.zip",
-  "notes": "Tích hợp AI xoay câu chữ chống spam, hỗ trợ đăng liên tục nghỉ ngẫu nhiên và sửa lỗi tải bản cập nhật trên Windows 10/11."
+  "notes": "Thêm công tắc bật/tắt AI xoay câu chữ, hỗ trợ dán ảnh trực tiếp (Ctrl+V / Cmd+V), nâng giới hạn lên 20 ảnh/mẫu và sửa lỗi tải bản cập nhật Windows 10/11."
 }
