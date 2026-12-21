@@ -1,5 +1,6 @@
 {
-  "version": "1.2.5",
+  "version": "1.2.6",
   "downloadUrl": "https://duchuy0789-wq.github.io/gp-admin/GroupPost-Pro-latest.zip",
-  "notes": "sửa lỗi dán bài không xuống dòng theo bài mẫu"
+  "notes": "Tự động bỏ chọn nhóm từ chối bài viết (cả chặn lúc đăng lẫn quét thông báo Admin từ chối; tích lại để đăng lại) và cập nhật 1 dòng cho Mac/Windows.",
+  "updatedAt": "2026-12-21T15:32:28.433Z"
 }
