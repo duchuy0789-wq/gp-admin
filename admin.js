@@ -35,23 +35,31 @@ function splitRemoteConfigForAdmin(rawConfig) {
     }
   }
   const updateNotes = String(cfg.updateNotes || '').trim();
+  const supportContact = String(cfg.supportContact || '').trim();
   delete cfg.updateDownloadUrl;
   delete cfg.updateNotes;
-  return { updateDownloadUrl, updateNotes, selectorOverrides: cfg };
+  delete cfg.supportContact;
+  return { updateDownloadUrl, updateNotes, supportContact, selectorOverrides: cfg };
 }
 
-function mergeRemoteConfigFromAdmin(selectorOverrides, updateDownloadUrl, updateNotes) {
+function mergeRemoteConfigFromAdmin(selectorOverrides, updateDownloadUrl, updateNotes, supportContact = '') {
   if (!selectorOverrides || typeof selectorOverrides !== 'object' || Array.isArray(selectorOverrides)) {
     throw new Error('Ô JSON ghi đè bộ nhận diện phải là một đối tượng JSON hợp lệ (ví dụ: {}).');
   }
   const base = { ...selectorOverrides };
   const cleanUrl = normalizeAdminUpdateUrl(updateDownloadUrl, DEFAULT_UPDATE_ZIP_URL);
   const cleanNotes = String(updateNotes || '').trim();
+  const cleanContact = String(supportContact || '').trim();
   base.updateDownloadUrl = cleanUrl;
   if (cleanNotes) {
     base.updateNotes = cleanNotes;
   } else {
     delete base.updateNotes;
+  }
+  if (cleanContact) {
+    base.supportContact = cleanContact;
+  } else {
+    delete base.supportContact;
   }
   return base;
 }
@@ -76,8 +84,6 @@ let sbSession = {
   anonKey: safeGetStorage('gp_sb_anon') || DEFAULT_SB_ANON,
   email: safeGetStorage('gp_sb_email') || '',
   accessToken: '',
-  refreshToken: '',
-  expiresAt: 0,
   licenses: [],
   activations: [],
 };
@@ -116,44 +122,7 @@ function randomShortKey() {
   return `GP-${seg()}-${seg()}-${seg()}`;
 }
 
-function applyAuthTokens(data) {
-  sbSession.accessToken = data.access_token || '';
-  if (data.refresh_token) sbSession.refreshToken = data.refresh_token;
-  const ttlSec = Number(data.expires_in) || 3600;
-  sbSession.expiresAt = Date.now() + ttlSec * 1000;
-}
-
-let refreshInFlight = null;
-async function refreshAdminSession() {
-  if (!sbSession.refreshToken) {
-    throw new Error('Phiên đăng nhập Admin đã hết hạn. Vui lòng bấm Đăng nhập Quản trị lại.');
-  }
-  if (!refreshInFlight) {
-    refreshInFlight = (async () => {
-      const res = await fetch(`${sbSession.url}/auth/v1/token?grant_type=refresh_token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: sbSession.anonKey },
-        body: JSON.stringify({ refresh_token: sbSession.refreshToken }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.access_token) {
-        sbSession.accessToken = '';
-        sbSession.refreshToken = '';
-        throw new Error('Phiên đăng nhập Admin đã hết hạn. Vui lòng bấm Đăng nhập Quản trị lại.');
-      }
-      applyAuthTokens(data);
-    })().finally(() => {
-      refreshInFlight = null;
-    });
-  }
-  return refreshInFlight;
-}
-
-async function sbFetch(path, options = {}, _retried = false) {
-  // Proactively renew token 2 minutes before expiry
-  if (sbSession.accessToken && sbSession.refreshToken && sbSession.expiresAt && Date.now() > sbSession.expiresAt - 120000) {
-    await refreshAdminSession();
-  }
+async function sbFetch(path, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     apikey: sbSession.anonKey,
@@ -166,19 +135,11 @@ async function sbFetch(path, options = {}, _retried = false) {
   const res = await fetch(`${sbSession.url}${path}`, { ...options, headers });
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    const isJwtExpired = res.status === 401 && /PGRST303|JWT expired|jwt expired/i.test(errText);
-    if (isJwtExpired && !_retried && sbSession.accessToken) {
-      await refreshAdminSession();
-      return sbFetch(path, options, true);
-    }
     throw new Error(`Supabase (${res.status}): ${errText.slice(0, 160)}`);
   }
   if (res.status === 204) return null;
   return res.json();
 }
-
-globalThis.GPAdminHelpers.sbFetch = sbFetch;
-globalThis.GPAdminHelpers.setSessionForTest = (patch) => Object.assign(sbSession, patch);
 
 async function loginSupabase() {
   const url = $('sbUrl').value.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
@@ -214,7 +175,7 @@ async function loginSupabase() {
     sbSession.url = url;
     sbSession.anonKey = anonKey;
     sbSession.email = email;
-    applyAuthTokens(data);
+    sbSession.accessToken = data.access_token;
 
     try {
       localStorage.setItem('gp_sb_url', url);
@@ -254,10 +215,11 @@ async function loadCloudData() {
     sbSession.activations = activations || [];
 
     if (settingsRows && settingsRows[0]) {
-      $('cfgLatestVersion').value = settingsRows[0].latest_version || '1.2.1';
+      $('cfgLatestVersion').value = settingsRows[0].latest_version || '1.2.0';
       const split = splitRemoteConfigForAdmin(settingsRows[0].remote_config);
       $('cfgUpdateUrl').value = split.updateDownloadUrl;
       $('cfgUpdateNotes').value = split.updateNotes;
+      if ($('cfgSupportContact')) $('cfgSupportContact').value = split.supportContact;
       $('cfgRemoteJson').value = JSON.stringify(split.selectorOverrides, null, 2);
     }
 
@@ -283,9 +245,26 @@ function renderLicensesTable() {
   const tbody = $('licensesTableBody');
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;padding:24px;">Chưa có mã kích hoạt nào.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;padding:24px;">Chưa có mã kích hoạt nào.</td></tr>`;
     return;
   }
+
+  const formatExpiryCell = (l) => {
+    if (l.expires_at) {
+      const expMs = new Date(l.expires_at).getTime();
+      const diffDays = Math.ceil((expMs - Date.now()) / (24 * 60 * 60 * 1000));
+      const dateStr = new Date(expMs).toLocaleDateString('vi-VN');
+      if (diffDays <= 0) {
+        return `<div style="color:#dc2626;font-weight:700;">⛔ Đã hết hạn</div><div class="muted">${dateStr}</div>`;
+      }
+      const color = diffDays <= 5 ? '#d97706' : '#16a34a';
+      return `<div style="color:${color};font-weight:700;">Còn ${diffDays} ngày</div><div class="muted">Hết: ${dateStr}</div>`;
+    }
+    if (Number(l.duration_days) > 0) {
+      return `<div><strong>⏳ ${l.duration_days} ngày</strong></div><div class="muted">Đếm khi kích hoạt</div>`;
+    }
+    return `<span style="color:#1877f2;font-weight:600;">♾️ Vĩnh viễn</span>`;
+  };
 
   tbody.innerHTML = filtered
     .map((l) => {
@@ -316,12 +295,14 @@ function renderLicensesTable() {
             <div><strong>${acts.length} / ${l.max_devices}</strong> máy</div>
             <div>${chips || '<span class="muted">Chưa kích hoạt máy nào</span>'}</div>
           </td>
+          <td>${formatExpiryCell(l)}</td>
           <td>
             <span class="badge ${l.status}">${l.status === 'active' ? 'Đang hoạt động' : 'Đã khoá'}</span>
           </td>
           <td>${new Date(l.created_at).toLocaleDateString('vi-VN')}</td>
           <td>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" data-renew-lic="${escapeHtml(l.license_key)}">+ Gia hạn</button>
               <button type="button" class="btn btn-outline btn-sm" data-toggle-lic="${escapeHtml(l.license_key)}" data-cur-status="${escapeHtml(l.status)}">
                 ${l.status === 'active' ? 'Khoá mã' : 'Mở khoá'}
               </button>
@@ -340,6 +321,14 @@ async function createCloudKeys() {
   const max_devices = Math.max(1, Number($('newMaxDevices').value) || 2);
   const count = Math.min(50, Math.max(1, Number($('newBatchCount').value) || 1));
   const note = $('newCustNote').value.trim();
+  const preset = $('newDurationPreset') ? $('newDurationPreset').value : '0';
+  let duration_days = null;
+  if (preset === 'custom') {
+    const customDays = Math.max(1, Number($('newCustomDays')?.value) || 30);
+    duration_days = customDays;
+  } else if (Number(preset) > 0) {
+    duration_days = Number(preset);
+  }
 
   const rows = [];
   for (let i = 0; i < count; i++) {
@@ -348,6 +337,8 @@ async function createCloudKeys() {
       customer_name,
       customer_contact,
       max_devices,
+      duration_days,
+      expires_at: null,
       status: 'active',
       note,
     });
@@ -445,17 +436,21 @@ function bindEvents() {
   });
 
   $('btnCreateCloudKeys').addEventListener('click', createCloudKeys);
+  $('newDurationPreset')?.addEventListener('change', (e) => {
+    $('newCustomDaysWrap')?.classList.toggle('hidden', e.target.value !== 'custom');
+  });
   $('btnReloadLicenses').addEventListener('click', loadCloudData);
   $('searchLicInput').addEventListener('input', renderLicensesTable);
 
   $('btnSaveRemoteConfig').addEventListener('click', async () => {
     try {
       const parsedSelectors = JSON.parse($('cfgRemoteJson').value || '{}');
-      const latest_version = $('cfgLatestVersion').value.trim() || '1.2.1';
+      const latest_version = $('cfgLatestVersion').value.trim() || '1.2.0';
       const mergedConfig = mergeRemoteConfigFromAdmin(
         parsedSelectors,
         $('cfgUpdateUrl').value,
-        $('cfgUpdateNotes').value
+        $('cfgUpdateNotes').value,
+        $('cfgSupportContact') ? $('cfgSupportContact').value : ''
       );
       await sbFetch('/rest/v1/app_settings?id=eq.1', {
         method: 'PATCH',
@@ -485,6 +480,44 @@ function bindEvents() {
         method: 'DELETE',
       });
       showToast('Đã gỡ thiết bị khỏi mã kích hoạt!');
+      await loadCloudData();
+      return;
+    }
+
+    const renewBtn = e.target.closest('[data-renew-lic]');
+    if (renewBtn) {
+      const key = renewBtn.dataset.renewLic;
+      const lic = sbSession.licenses.find((x) => x.license_key === key);
+      const raw = window.prompt(
+        `Gia hạn mã ${key}:\n• Nhập số ngày muốn cộng thêm (ví dụ: 30, 90, 365)\n• Hoặc nhập 0 để chuyển sang Vĩnh viễn`,
+        '30'
+      );
+      if (raw === null) return;
+      const addDays = Number(raw.trim());
+      if (!Number.isFinite(addDays) || addDays < 0) {
+        showToast('Số ngày không hợp lệ.');
+        return;
+      }
+      let patch;
+      if (addDays === 0) {
+        patch = { duration_days: null, expires_at: null, status: 'active' };
+      } else if (lic?.expires_at) {
+        const baseMs = Math.max(Date.now(), new Date(lic.expires_at).getTime());
+        patch = {
+          expires_at: new Date(baseMs + addDays * 24 * 60 * 60 * 1000).toISOString(),
+          status: 'active',
+        };
+      } else {
+        patch = {
+          duration_days: (Number(lic?.duration_days) || 0) + Math.round(addDays),
+          status: 'active',
+        };
+      }
+      await sbFetch(`/rest/v1/licenses?license_key=eq.${encodeURIComponent(key)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+      showToast(addDays === 0 ? `Đã chuyển ${key} sang Vĩnh viễn!` : `Đã gia hạn thêm ${Math.round(addDays)} ngày cho ${key}!`);
       await loadCloudData();
       return;
     }

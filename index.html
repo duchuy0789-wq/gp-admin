@@ -81,6 +81,24 @@
                 <input type="number" id="newBatchCount" class="input" min="1" max="50" value="1" />
               </div>
             </div>
+            <div class="grid-2-inner">
+              <div class="form-group">
+                <label>Thời hạn sử dụng (đếm từ lúc khách kích hoạt)</label>
+                <select id="newDurationPreset" class="input">
+                  <option value="0">♾️ Vĩnh viễn (không giới hạn)</option>
+                  <option value="7">7 ngày (dùng thử)</option>
+                  <option value="30" selected>30 ngày (1 tháng)</option>
+                  <option value="90">90 ngày (3 tháng)</option>
+                  <option value="180">180 ngày (6 tháng)</option>
+                  <option value="365">365 ngày (1 năm)</option>
+                  <option value="custom">Tự nhập số ngày...</option>
+                </select>
+              </div>
+              <div class="form-group hidden" id="newCustomDaysWrap">
+                <label>Nhập số ngày sử dụng</label>
+                <input type="number" id="newCustomDays" class="input" min="1" max="3650" value="30" placeholder="Ví dụ: 45" />
+              </div>
+            </div>
             <div class="form-group">
               <label>Ghi chú đơn hàng</label>
               <input type="text" id="newCustNote" class="input" placeholder="Mua gói trọn đời 299k..." />
@@ -94,7 +112,7 @@
             <p class="muted">Đẩy thông báo bản cập nhật mới kèm link tải tự động 1 chạm và cấu hình nhận diện nút Facebook tới toàn bộ máy khách.</p>
             <div class="form-group">
               <label>Phiên bản mới nhất (hiện thanh cập nhật trên máy khách)</label>
-              <input type="text" id="cfgLatestVersion" class="input mono" value="1.2.1" placeholder="1.2.1" />
+              <input type="text" id="cfgLatestVersion" class="input mono" value="1.2.0" placeholder="1.2.0" />
             </div>
             <div class="form-group">
               <label>Link tải gói cập nhật <code>.zip</code> tự động (GitHub Pages hoặc Google Drive)</label>
@@ -103,6 +121,10 @@
             <div class="form-group">
               <label>Ghi chú tính năng mới (hiện cho khách đọc)</label>
               <input type="text" id="cfgUpdateNotes" class="input" placeholder="Ví dụ: Đăng cùng lúc nhiều bài + chia tệp nhóm khu vực" />
+            </div>
+            <div class="form-group">
+              <label>SĐT / Zalo hỗ trợ &amp; gia hạn key (hiện ngay chỗ nhập key &amp; khi hết hạn)</label>
+              <input type="text" id="cfgSupportContact" class="input" placeholder="Ví dụ: 0987.xxx.xxx (Zalo Huy)" />
             </div>
             <div class="form-group">
               <label>JSON ghi đè bộ nhận diện nút Facebook (để <code>{}</code> nếu dùng mặc định)</label>
@@ -128,6 +150,7 @@
                   <th>Mã kích hoạt</th>
                   <th>Khách hàng</th>
                   <th>Thiết bị đã kích hoạt</th>
+                  <th>Hạn sử dụng</th>
                   <th>Trạng thái</th>
                   <th>Ngày tạo</th>
                   <th>Thao tác</th>
