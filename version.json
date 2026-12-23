@@ -1,6 +1,6 @@
 {
-  "version": "1.2.9",
+  "version": "1.3.0",
   "downloadUrl": "https://duchuy0789-wq.github.io/gp-admin/GroupPost-Pro-latest.zip",
-  "notes": "Vá triệt để lỗi treo trạng thái Đang đăng (timeout 30s, tự khôi phục khi máy ngủ/đóng cửa sổ), hiển thị rõ lỗi AI xoay chữ + nút Thử AI xoay chữ trong Mẫu bài đăng.",
-  "updatedAt": "2026-12-23T09:50:39.133Z"
+  "notes": "Sửa triệt để lỗi đăng ảnh + video cùng lúc trên Windows (chuẩn hóa MIME video/mp4, gộp 1 DataTransfer, nhận diện lưới ảnh+video), lệnh cập nhật Windows siêu gọn 191 ký tự và chống treo 30s.",
+  "updatedAt": "2026-12-23T12:05:08.448Z"
 }
