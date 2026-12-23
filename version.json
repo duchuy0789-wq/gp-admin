@@ -1,6 +1,6 @@
 {
-  "version": "1.2.6",
+  "version": "1.2.7",
   "downloadUrl": "https://duchuy0789-wq.github.io/gp-admin/GroupPost-Pro-latest.zip",
-  "notes": "Tự động bỏ chọn nhóm từ chối bài viết (cả chặn lúc đăng lẫn quét thông báo Admin từ chối), hỗ trợ mở nhiều Chrome Profile đăng song song trên cùng 1 máy (chỉ tính 1 slot thiết bị) và cập nhật 1 dòng cho Mac/Windows.",
-  "updatedAt": "2026-12-21T15:43:04.841Z"
+  "notes": "Có thể đăng thêm cả video,đăng bài lên trang cá nhân.",
+  "updatedAt": "2026-12-23T15:43:04.841Z"
 }
