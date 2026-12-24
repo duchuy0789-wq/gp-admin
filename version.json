@@ -1,6 +1,6 @@
 {
   "version": "1.3.0",
   "downloadUrl": "https://duchuy0789-wq.github.io/gp-admin/GroupPost-Pro-latest.zip",
-  "notes": "Sửa triệt để lỗi đăng ảnh + video cùng lúc trên Windows (chuẩn hóa MIME video/mp4, gộp 1 DataTransfer, nhận diện lưới ảnh+video), lệnh cập nhật Windows siêu gọn 191 ký tự và chống treo 30s.",
-  "updatedAt": "2026-12-23T12:05:08.448Z"
+  "notes": "Tối ưu dùng chung tiện ích trong nhiều tài khoản chrome, tối ưu gán tên cho tệp,danh sách nhóm(giờ đây bạn có thể tích chọn tệp rồi gán tên cho danh sách tệp đang tích chọn)",
+  "updatedAt": "2026-12-24T21:38:08.448Z"
 }
