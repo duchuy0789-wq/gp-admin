@@ -1,6 +1,6 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "downloadUrl": "https://duchuy0789-wq.github.io/gp-admin/GroupPost-Pro-latest.zip",
-  "notes": "Thêm chế độ Đăng chéo nhanh chính chủ Facebook (+ Thêm nhóm, tối đa 10 nhóm/lượt bằng nick thường); sửa lỗi đăng nhóm dùng Biệt danh (Nickname) và không tự tắt nhầm nhóm đã tham gia; sửa triệt để lệnh cập nhật CMD trên Windows.",
-  "updatedAt": "2026-12-25T13:58:00.000Z"
+  "notes": "Sửa triệt để lỗi Đăng chéo chỉ chọn được 2-3 nhóm (xử lý nhóm có emoji ✅, sửa xóa ô tìm kiếm React trên Mac/Windows, quét nhanh danh sách hiển thị sẵn trước khi tìm, nhận diện đúng hàng checkbox mới của Facebook).",
+  "updatedAt": "2026-12-26T13:05:00.000Z"
 }
