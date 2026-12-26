@@ -1,6 +1,6 @@
 {
-  "version": "1.4.1",
+  "version": "1.4.4",
   "downloadUrl": "https://duchuy0789-wq.github.io/gp-admin/GroupPost-Pro-latest.zip",
-  "notes": "Sửa triệt để lỗi Đăng chéo chỉ chọn được 2-3 nhóm (xử lý nhóm có emoji ✅, sửa xóa ô tìm kiếm React trên Mac/Windows, quét nhanh danh sách hiển thị sẵn trước khi tìm, nhận diện đúng hàng checkbox mới của Facebook).",
-  "updatedAt": "2026-12-26T13:05:00.000Z"
+  "notes": "Nâng cấp Đăng chéo (+ Thêm nhóm): tự động cuộn quét toàn bộ danh sách nhóm trong popup (không còn bị rớt lượt 2, 3, 4 xuống 3 hoặc 1 nhóm do ô tìm kiếm Facebook bỏ sót nhóm dài/dấu câu), rút gọn từ khóa tìm kiếm sạch hơn.",
+  "updatedAt": "2026-12-26T17:10:00.000Z"
 }
