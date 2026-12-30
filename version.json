@@ -1,6 +1,6 @@
 {
-  "version": "1.4.4",
+  "version": "1.5.0",
   "downloadUrl": "https://duchuy0789-wq.github.io/gp-admin/GroupPost-Pro-latest.zip",
-  "notes": "Nâng cấp Đăng chéo (+ Thêm nhóm): tự động cuộn quét toàn bộ danh sách nhóm trong popup (không còn bị rớt lượt 2, 3, 4 xuống 3 hoặc 1 nhóm do ô tìm kiếm Facebook bỏ sót nhóm dài/dấu câu), rút gọn từ khóa tìm kiếm sạch hơn.",
-  "updatedAt": "2026-12-26T17:10:00.000Z"
+  "notes": "Thêm tính năng Quét lọc bài & Tự động bình luận (theo từ khóa, mẫu bình luận + ảnh + AI xoay câu chữ); nâng cấp bảo mật.",
+  "updatedAt": "2026-12-30T13:30:00.000Z"
 }
